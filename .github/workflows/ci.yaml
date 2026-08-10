@@ -14,12 +14,24 @@ jobs:
         with:
           fetch-depth: 0
       - uses: docker/setup-qemu-action@v2
-      - uses: docker://ghcr.io/errordeveloper/imagine:2ac274f.8fed464-dev@sha256:fb1b83b0b83701990dbf9449058c7ad611e70ec15cb42bb394260a71daeb391f
+      - name: Build and push image
         env:
           ANY_REGISTRY_DISABLE: true
           DOCKER_HUB_PUBLIC_ACCESS_ONLY: true
           GHCR_USERNAME: $GITHUB_ACTOR
           GHCR_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          entrypoint: imagine
-          args: build --platform linux/amd64,linux/arm64 --config build.yaml --upstream-branch origin/main --registry ghcr.io/docker --push
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            --volume /var/run/docker.sock:/var/run/docker.sock \
+            --env ANY_REGISTRY_DISABLE \
+            --env DOCKER_HUB_PUBLIC_ACCESS_ONLY \
+            --env GHCR_USERNAME \
+            --env GHCR_PASSWORD \
+            --env GIT_CONFIG_COUNT=1 \
+            --env GIT_CONFIG_KEY_0=safe.directory \
+            --env GIT_CONFIG_VALUE_0=/workspace \
+            --entrypoint imagine \
+            ghcr.io/errordeveloper/imagine:2ac274f.8fed464-dev@sha256:fb1b83b0b83701990dbf9449058c7ad611e70ec15cb42bb394260a71daeb391f \
+            build --platform linux/amd64,linux/arm64 --config build.yaml --upstream-branch origin/main --registry ghcr.io/docker --push
